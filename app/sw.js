@@ -1,6 +1,6 @@
 // Service worker: salva i file dell'app così funziona anche senza internet.
 // Quando modifichi l'app, aumenta il numero di versione qui sotto.
-const VERSIONE = 'spese-v7';
+const VERSIONE = 'spese-v8';
 const FILE = ['./', './index.html', './style.css', './voce.js', './scadenze.js', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

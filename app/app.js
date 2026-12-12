@@ -294,33 +294,38 @@ function avviaDettatura() {
   ascoltatore.interimResults = true;   // mostra le parole mentre parli
   ascoltatore.maxAlternatives = 1;
   let fraseFinale = '';
+  let ultimoTesto = ''; // ultima versione sentita, anche se non ancora "definitiva"
+  let errore = false;
 
   $('testoAscoltato').textContent = "Di' per esempio: «25 euro di benzina ieri»";
   $('pannelloAscolto').hidden = false;
 
   ascoltatore.onresult = (e) => {
-    let testo = '';
-    for (const r of e.results) {
-      testo += r[0].transcript;
-      if (r.isFinal) fraseFinale = testo;
-    }
-    $('testoAscoltato').textContent = testo;
+    // Su Android Chrome l'elenco dei risultati contiene la stessa frase ripetuta mentre cresce
+    // ("25", "25 euro", "25 euro di benzina"): va presa solo l'ultima versione, non incollate tutte.
+    const ultimo = e.results[e.results.length - 1];
+    ultimoTesto = ultimo[0].transcript.trim();
+    if (ultimo.isFinal) fraseFinale = ultimoTesto;
+    $('testoAscoltato').textContent = ultimoTesto;
   };
   ascoltatore.onerror = (e) => {
+    errore = true;
     const messaggi = {
-      'not-allowed': 'Serve il permesso per il microfono. Controlla le impostazioni del browser.',
-      'no-speech': 'Non ho sentito nulla. Riprova.',
-      'network': 'Il riconoscimento vocale ha bisogno di internet.',
-      'audio-capture': 'Microfono non trovato.',
+      'not-allowed': 'Il microfono è bloccato per questa app.\n\nIn Chrome: tocca il lucchetto accanto all\'indirizzo → Autorizzazioni → Microfono → Consenti.\nControlla anche Impostazioni del telefono → App → Chrome → Autorizzazioni → Microfono.',
+      'service-not-allowed': 'Il servizio di riconoscimento vocale di Google non è disponibile.\n\nControlla che l\'app "Google" sia installata e aggiornata (Play Store) e che la lingua della voce sia l\'italiano.',
+      'no-speech': 'Non ho sentito nulla. Tocca 🎤 e parla subito dopo il segnale.',
+      'network': 'Il riconoscimento vocale ha bisogno di internet. Controlla la connessione.',
+      'audio-capture': 'Il microfono non risponde: forse lo sta usando un\'altra app (chiamata, registratore…).',
+      'language-not-supported': 'Il riconoscimento vocale in italiano non è disponibile su questo telefono.',
     };
     if (e.error !== 'aborted') alert(messaggi[e.error] || 'Errore del riconoscimento vocale: ' + e.error);
   };
   ascoltatore.onend = () => {
     $('pannelloAscolto').hidden = true;
     ascoltatore = null;
-    if (fraseFinale.trim()) {
-      apriNuovaSpesa({ frase: fraseFinale.trim(), ...interpretaFrase(fraseFinale) });
-    }
+    // Alcuni telefoni chiudono l'ascolto senza segnare la frase come definitiva: usa l'ultima sentita
+    const frase = (fraseFinale || (errore ? '' : ultimoTesto)).trim();
+    if (frase) apriNuovaSpesa({ frase, ...interpretaFrase(frase) });
   };
   ascoltatore.start();
 }
