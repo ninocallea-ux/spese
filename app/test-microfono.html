@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagnosi microfono</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f9f9f9; color: #191919; }
+    h1 { font-size: 1.2rem; margin: 0 0 12px; }
+    button { font: inherit; width: 100%; padding: 14px; margin: 6px 0; border: none; border-radius: 10px;
+             background: #257de0; color: #fff; font-weight: 600; }
+    button.sec { background: #e7e7e7; color: #191919; }
+    #log { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px; margin-top: 12px;
+           font-size: .85rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .ok { color: #006c10; } .ko { color: #dc3c3d; font-weight: 600; } .info { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>🔧 Diagnosi microfono</h1>
+  <button id="b1">1. Prova il permesso del microfono</button>
+  <button id="b2">2. Prova il riconoscimento vocale (parla!)</button>
+  <button id="b3" class="sec">Torna all'app</button>
+  <div id="log"></div>
+
+<script>
+const log = (testo, tipo = '') => {
+  const ora = new Date().toLocaleTimeString('it-IT');
+  document.getElementById('log').insertAdjacentHTML('beforeend', `<div class="${tipo}">[${ora}] ${testo}</div>`);
+};
+const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// ---- Controlli automatici all'apertura ----
+log('Browser: ' + navigator.userAgent, 'info');
+log('Indirizzo: ' + location.href, 'info');
+log('Connessione sicura (https): ' + (window.isSecureContext ? 'sì' : 'NO'), window.isSecureContext ? 'ok' : 'ko');
+log('Aperta come app installata: ' + (matchMedia('(display-mode: standalone)').matches ? 'sì' : 'no (browser normale)'), 'info');
+log('Internet: ' + (navigator.onLine ? 'sì' : 'NO'), navigator.onLine ? 'ok' : 'ko');
+log('Riconoscimento vocale supportato: ' + (R ? 'sì' : 'NO – questo browser non lo supporta (usa Chrome)'), R ? 'ok' : 'ko');
+log('Accesso al microfono disponibile: ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'sì' : 'NO'),
+    navigator.mediaDevices ? 'ok' : 'ko');
+if (navigator.permissions) {
+  navigator.permissions.query({ name: 'microphone' })
+    .then((p) => log('Permesso microfono: ' + ({ granted: 'CONCESSO', denied: 'NEGATO', prompt: 'da chiedere' }[p.state] || p.state),
+                     p.state === 'denied' ? 'ko' : p.state === 'granted' ? 'ok' : 'info'))
+    .catch(() => log('Permesso microfono: non verificabile', 'info'));
+}
+
+// ---- Prova 1: permesso e microfono ----
+document.getElementById('b1').onclick = async () => {
+  log('— Prova 1: chiedo il microfono…');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    log('Microfono OK: ' + (stream.getAudioTracks()[0]?.label || 'microfono'), 'ok');
+    stream.getTracks().forEach((t) => t.stop());
+  } catch (e) {
+    log('Errore microfono: ' + e.name + ' – ' + e.message, 'ko');
+  }
+};
+
+// ---- Prova 2: riconoscimento vocale con tutti gli eventi ----
+document.getElementById('b2').onclick = () => {
+  if (!R) { log('Riconoscimento non supportato da questo browser', 'ko'); return; }
+  log('— Prova 2: avvio ascolto. Di\' "25 euro di benzina"');
+  const r = new R();
+  r.lang = 'it-IT';
+  r.interimResults = true;
+  ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend']
+    .forEach((ev) => r.addEventListener(ev, () => log('evento: ' + ev, 'info')));
+  r.onresult = (e) => {
+    const parti = Array.from(e.results).map((x) => (x.isFinal ? '[definitivo] ' : '') + x[0].transcript);
+    log('risultato: ' + parti.join(' | '), 'ok');
+  };
+  r.onnomatch = () => log('nessuna parola riconosciuta', 'ko');
+  r.onerror = (e) => log('ERRORE: ' + e.error + (e.message ? ' – ' + e.message : ''), 'ko');
+  r.onend = () => log('evento: end (ascolto terminato)', 'info');
+  try { r.start(); } catch (e) { log('Errore avvio: ' + e.name + ' – ' + e.message, 'ko'); }
+};
+
+document.getElementById('b3').onclick = () => { location.href = './'; };
+</script>
+</body>
+</html>
