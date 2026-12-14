@@ -2,6 +2,8 @@
 :root {
   color-scheme: light;
   --sfondo: #f9f9f9;
+  /* Sfondo della pagina: verde sfumato dall'alto (chiaro) al basso (più intenso) */
+  --sfondo-pagina: linear-gradient(180deg, #f1f8e9 0%, #c8e6c9 55%, #81c784 100%);
   --card: #ffffff;
   --testo: #191919;
   --testo-2: #666666;
@@ -19,6 +21,7 @@
   :root {
     color-scheme: dark;
     --sfondo: #0b0b0b;
+    --sfondo-pagina: linear-gradient(180deg, #0d1f12 0%, #143a1f 60%, #1e5a2e 100%);
     --card: #191919;
     --testo: #efefef;
     --testo-2: #9c9c9c;
@@ -35,9 +38,12 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* La sfumatura resta ferma mentre scorri l'elenco */
+html { min-height: 100%; background: var(--sfondo-pagina) fixed; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--sfondo);
+  background: transparent;
+  min-height: 100vh;
   color: var(--testo);
   padding-bottom: 230px;
   -webkit-tap-highlight-color: transparent;
